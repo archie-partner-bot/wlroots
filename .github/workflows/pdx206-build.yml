@@ -1,0 +1,35 @@
+name: pdx206 wlroots build
+
+on:
+  push:
+    branches: [ "feature/pdx206-dmabuf-sync-m5" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build arm64 packages in Droidian container
+        run: |
+          mkdir -p /tmp/results
+          docker run --rm \
+            -v "$PWD":/build/sources \
+            -v /tmp/results:/build \
+            quay.io/droidian/build-essential:next-amd64 \
+            /bin/bash -c 'cd /build/sources && RELENG_HOST_ARCH=arm64 releng-build-package'
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wlroots-debs
+          path: /tmp/results
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pdx206-wlroots-${{ github.run_number }}
+          name: pdx206 wlroots build ${{ github.run_number }}
+          files: /tmp/results/*.deb
+          prerelease: true
