@@ -10,23 +10,30 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
-      - name: Build arm64 packages in Droidian container
+      - name: Fetch upstream tag for releng-build-package
+        run: |
+          orig_tag=$(head -n 1 debian/changelog | awk '{ print $2 }' | cut -d- -f1 | sed 's/(//' | cut -d: -f2-)
+          git remote add upstream https://github.com/droidian/wlroots.git
+          git fetch -a -t upstream
+          git tag "upstream/$orig_tag" "upstream/$orig_tag" 2>/dev/null || true
+      - name: Build arm64 packages
         run: |
           mkdir -p /tmp/results
           docker run --rm \
-            -v "$PWD":/build/sources \
-            -v /tmp/results:/build \
-            quay.io/droidian/build-essential:next-amd64 \
-            /bin/bash -c 'cd /build/sources && RELENG_HOST_ARCH=arm64 releng-build-package'
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+            -v "$PWD":/sources -v /tmp/results:/results \
+            quay.io/droidian/build-essential:next-arm64 /bin/bash -c '
+              cd /sources
+              RELENG_HOST_ARCH=arm64 releng-build-package
+              mv -v ../*.deb ../*.buildinfo ../*.changes /results 2>/dev/null || true
+            '
+      - uses: actions/upload-artifact@v4
         with:
           name: wlroots-debs
           path: /tmp/results
-      - name: Publish GitHub release
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: pdx206-wlroots-${{ github.run_number }}
