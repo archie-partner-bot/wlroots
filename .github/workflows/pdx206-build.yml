@@ -16,9 +16,7 @@ jobs:
       - name: Fetch upstream tag for releng-build-package
         run: |
           orig_tag=$(head -n 1 debian/changelog | awk '{ print $2 }' | cut -d- -f1 | sed 's/(//' | cut -d: -f2-)
-          git remote add upstream https://github.com/droidian/wlroots.git
-          git fetch -a -t upstream
-          git tag "upstream/$orig_tag" "upstream/$orig_tag" 2>/dev/null || true
+          git tag -f "upstream/$orig_tag" HEAD
       - name: Build arm64 packages
         run: |
           mkdir -p /tmp/results
