@@ -37,4 +37,4 @@ jobs:
           tag_name: pdx206-wlroots-${{ github.run_number }}
           name: pdx206 wlroots build ${{ github.run_number }}
           files: /tmp/results/*.deb
-          prerelease: true
+          prerelease: false
